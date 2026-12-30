@@ -1,0 +1,72 @@
+/* Question types (web/formats.js, docs/FORMATS.md) */
+.kind{display:flex;align-items:center;gap:.3rem;font-size:.6rem;background:#170f4fb5;border-radius:3rem;padding:.12rem .65rem;color:#ffed82}
+.kind .pic{width:.85rem;height:.85rem}
+.credit{font-size:.55rem;opacity:.78;margin-top:-.2rem}
+/* Screens with a question-type display get slightly shorter answer cards so everything fits a TV screen. */
+.kind~.choices .answer{min-height:calc(13*var(--vh))}
+.kind~.choices .pic,.adventure .kind~.choices .pic{width:2.6rem;height:2.6rem}
+.geo~.choices .answer{min-height:0;flex-direction:row;padding:.35rem .5rem}
+.geo~.choices .pic,.adventure .geo~.choices .pic{width:1.6rem;height:1.6rem}
+.show{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5rem;max-width:calc(88*var(--vw))}
+.show .pic{width:2.6rem;height:2.6rem}
+.count .group{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem;background:#ffffff1f;border-radius:1rem;padding:.45rem .7rem;max-width:calc(62*var(--vw))}
+.pattern b,.pattern .ask{display:flex;align-items:center;justify-content:center;min-width:3rem;height:3rem;border-radius:.7rem;background:#fffbef;color:#261849;font-size:1.3rem;padding:0 .45rem}
+.pattern .ask{background:#ffdb5e;animation:wiggle 2s infinite}
+.pattern .filled{display:flex;outline:.16rem solid #97f5ba;border-radius:.7rem}
+.memory{background:#ffffff1f;border-radius:1rem;padding:.6rem .8rem}
+.memory .pic{width:3.6rem;height:3.6rem}
+/* Reveal pictures inside the fact box and the adventure illustration stay small. */
+.fact .show,.adv-illustration .show{flex-wrap:nowrap;gap:.2rem;padding:.2rem .35rem}
+.fact .show .pic,.adv-illustration .show .pic{width:1.7rem;height:1.7rem}
+/* In the Discovery Book each card keeps one row of pictures, a small map and three lines, so six cards always fit. */
+.shelf{grid-auto-rows:1fr}.shelf button>*{max-width:100%}.shelf b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.shelf .show,.shelf .show .group{flex-wrap:nowrap;gap:.15rem;padding:.2rem .3rem;max-width:100%}
+.shelf .show .pic,.shelf .multi .pic{flex:0 1 1.7rem;min-width:0;width:1.7rem;height:1.7rem}
+.shelf .mapmini .worldmap{width:6rem;max-width:100%;max-height:4rem}
+.question.clues{display:flex;flex-direction:column;gap:.3rem}
+.question.clues span:last-child{color:#ffed82}
+.geo{width:calc(88*var(--vw))}
+.worldmap{width:min(72*var(--vw),92*var(--vh));max-height:calc(34*var(--vh));border-radius:1rem;display:block}
+.adventure .worldmap{max-height:calc(27*var(--vh))}
+.geo.revealed .worldmap,.adventure .geo.revealed .worldmap{max-height:calc(21*var(--vh))}
+.worldmap .sea{fill:#3a77c9}
+.worldmap .land{fill:#e9f1d8;stroke:#7e9a6a;stroke-width:.6}
+.worldmap .hit{fill:#ff9815;stroke:#7a2d00;stroke-width:1}
+.mapmini .worldmap{width:10rem;max-height:6.5rem}
+.answer .step{font-style:normal;background:#261849;color:#fff;border-radius:50%;width:1.7rem;height:1.7rem;display:flex;align-items:center;justify-content:center;font-size:.82rem}
+.answer.chosen{background:#ddd6ff;opacity:.92}
+@media(max-aspect-ratio:6/5){
+ /* Phones stack the answers, so typed screens use the slim phone answer height. */
+ .kind~.choices .answer{min-height:calc(7*var(--vh))}
+ .kind~.choices .pic,.adventure .kind~.choices .pic{width:2rem;height:2rem}
+ .question.clues{font-size:1rem;gap:.15rem}
+ .show .pic{width:2.3rem;height:2.3rem}
+ .memory .pic{width:2.6rem;height:2.6rem}
+ .count .group{max-width:calc(86*var(--vw))}
+ .pattern b,.pattern .ask{min-width:2.3rem;height:2.3rem;font-size:1rem}
+ .worldmap{width:calc(90*var(--vw));max-height:calc(28*var(--vh))}
+}
+/* For every screen, so it stays last in the last style sheet. Nothing on Home, in the welcome or during play is smaller than 18 px on a 720 px high TV. */
+:root{--tiny:.7rem}:is(.rewards,.stamps,.stars,.look) :is(small,button small),.results small,.results button small,.solo small,.solo button small,.soloboard small,.solo-end small,.home small,.welcome small,.joining small,.play small,.adventure small,.home button small,.joining button small,.adventure button small,.kind,aside{font-size:var(--tiny)}
+/* Phones, upright and turned: buttons a finger can hit, and text that can be read. */
+@media(max-aspect-ratio:6/5),(max-height:480px){button,.setup .row button,.setup>button{min-height:48px}.home .minor,.setup .row .minor,.play .minor,.adventure .minor,.play header,.adv-hud>span,.adv-help,.adv-help button,.adv-fox span,.play .fact,.adventure .fact{font-size:var(--tiny)}}
+@media(max-aspect-ratio:6/5) and (max-height:700px),(max-height:480px){.choices .answer,.kind~.choices .answer,.adventure .choices .answer{min-height:48px}}
+@media(max-aspect-ratio:6/5){:root{--tiny:.82rem}.setup{gap:.35rem}.adv-hud{gap:.3rem}.adv-hud>span{font-size:.77rem;min-width:0}}
+@media(max-aspect-ratio:6/5) and (max-height:700px){.hero .island{height:calc(13*var(--vh))}}
+@media(max-height:480px) and (orientation:landscape){:root{--tiny:.98rem}.setup{gap:.2rem;padding:.4rem .8rem}.setup .part{margin-top:.25rem}.setup .resume{margin-bottom:.25rem}}
+/* fit() in web/game.js adds these steps only while a question does not fit its screen. */
+.tight :is(.play,.adventure){gap:.4rem}.tight .choices{gap:.5rem}.tight .choices .answer,.tight .kind~.choices .answer,.tight .adventure .choices .answer{min-height:max(48px,calc(9*var(--vh)));padding:.25rem .5rem}
+.tight .fact{padding:.25rem .6rem;line-height:1.15}.tight .worldmap,.tight .adventure .worldmap{max-height:calc(22*var(--vh))}.tight .geo.revealed .worldmap,.tight .adventure .geo.revealed .worldmap{max-height:calc(16*var(--vh))}
+.tight .memory,.tight .count .group{padding:.25rem .6rem}.tight .show .pic,.tight .memory .pic{width:2rem;height:2rem}.tight .choices .pic,.tight .kind~.choices .pic,.tight .adventure .choices .pic{width:1.6rem;height:1.6rem}
+.tighter{--tiny:.76rem}.tighter :is(.play,.adventure){gap:.22rem;padding-bottom:calc(1*var(--vh))}.tighter .choices{gap:.3rem}.tighter .question,.tighter .adv-prompt .question{font-size:1rem;line-height:1.1}.tighter .choices .answer,.tighter .kind~.choices .answer,.tighter .adventure .choices .answer{min-height:48px;padding:.1rem .4rem}
+.tighter .worldmap,.tighter .adventure .worldmap{max-height:calc(14*var(--vh))}.tighter .geo.revealed .worldmap,.tighter .adventure .geo.revealed .worldmap{max-height:calc(9*var(--vh))}.tighter .show .pic,.tighter .memory .pic,.tighter .adv-illustration .pic{width:1.5rem;height:1.5rem}
+.tight .result{gap:.7rem}.tighter .result{gap:.4rem}.tight .panel,.tight .adventure .adv-panel{gap:.35rem;padding:.6rem .9rem}.tight .panel button{padding:.15rem .4rem}.tight .panel p{line-height:1.15}
+.tighter .panel,.tighter .adventure .adv-panel{gap:.16rem;padding:.3rem .8rem;max-height:calc(97*var(--vh))}.tighter .panel h2{font-size:1.1rem}.tighter .adv-store .pic{font-size:1.1rem}
+/* What the question was about, shown with its explanation. */
+.subject{display:block;margin-top:.15rem;color:#a9e8ff}
+/* The explanation reads as one text; on phones its row of pictures stands above it. */
+.adventure .fact{display:block}
+@media(max-aspect-ratio:6/5){.play .fact{flex-wrap:wrap}.play .fact>div:last-child{flex:1 1 60%}.tight .adv-fox span{display:none}.tight .adv-fox img{width:1.7rem;height:1.7rem}}
+/* On upright phones the fox stands below the buttons, so it never covers one. */
+@media(max-aspect-ratio:6/5){.adv-fox{position:static}}
+@media(max-height:480px) and (orientation:landscape){.setup .row button,.setup>button,.panel button,.play footer button,.adventure footer button{font-size:var(--tiny)}}
