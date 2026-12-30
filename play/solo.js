@@ -60,8 +60,8 @@ function newSolo(p){
 }
 /** The next question of a solo quiz always has the level of its place, so every score is earned on equal terms. */
 function buildSolo(g){
- const at=g.cards.length,world=g.route[at],p=g.who[0],busy=reserved()
- const level=packs[world].filter(q=>q.kid===p.kid&&levelOf(q.id)===soloShape.levels[at]),free=level.filter(q=>!busy[q.id])
+ const at=g.cards.length,world=g.route[at],p=g.who[0],busy=reserved(),echo=echoes(g.cards)
+ const level=packs[world].filter(q=>q.kid===p.kid&&levelOf(q.id)===soloShape.levels[at]&&!echo.has(q.id)),free=level.filter(q=>!busy[q.id])
  const q=freshest(p,free.length?free:level)
  g.cards.push({id:q.id,order:choiceOrder(q.id),gold:g.golds.includes(at)})
 }
@@ -77,9 +77,9 @@ function drawAlone(a,world,count,rank){
  for(const c of S.g?.cards||[])busy[c.id]=1
  while(cards.length<count){
   const w=worldList[Math.floor(cards.length/3)%worldList.length],band=packs[w].filter(q=>q.kid===!!p.kid).sort((q,r)=>rank(q)-rank(r))
-  const wanted=(.35+.14*(a.heroes[0].skill[w]||0))*(band.length-1),taken=q=>busy[q.id]||cards.some(c=>c.id===q.id)
-  const free=band.filter(q=>!taken(q)&&cards.every(c=>keepsSecret(byId[c.id],q))),unseen=free.filter(q=>!S.used[q.id])
-  const pool=free.length?free:band.filter(q=>!cards.some(c=>c.id===q.id))
+  const wanted=(.35+.14*(a.heroes[0].skill[w]||0))*(band.length-1),echo=echoes(cards),dealt=q=>echo.has(q.id)||cards.some(c=>c.id===q.id)
+  const free=band.filter(q=>!busy[q.id]&&!dealt(q)&&cards.every(c=>keepsSecret(byId[c.id],q))),unseen=free.filter(q=>!S.used[q.id])
+  const pool=free.length?free:band.filter(q=>!dealt(q))
   const q=unseen.length?shuffle(unseen).sort((q,r)=>Math.abs(band.indexOf(q)-wanted)-Math.abs(band.indexOf(r)-wanted))[0]:freshest(p,pool)
   cards.push({id:q.id})
  }

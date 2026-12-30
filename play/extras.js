@@ -28,7 +28,7 @@ function playClue(q,c){
 function swapSound(c){
  const q=byId[c.id]
  if(!q||q.type!=='sound'||c.pick!=null||c.swapped)return
- const taken=new Set([...(S.g?.cards||[]).map(x=>x.id),...(journey()?.cards||[]).map(x=>x.id),...Object.keys(reserved())])
+ const taken=new Set([...(S.g?.cards||[]).map(x=>x.id),...(journey()?.cards||[]).map(x=>x.id),...Object.keys(reserved()),...echoes(S.g?.cards||[]),...echoes(journey()?.cards||[])])
  const pool=(packs[q.world]||[]).filter(x=>x.type==='classic'&&x.kid===q.kid&&!taken.has(x.id))
  const r=pool.find(x=>!S.used[x.id])||pool[0]
  if(!r)return

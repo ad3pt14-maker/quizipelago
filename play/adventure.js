@@ -131,7 +131,8 @@ function drawTeam(a,world){
  while(cards.length<turns(a)){
  const pool=pools.shift()
  if(!pool)return null
- const {w,rows}=pool
+ const {w}=pool,echo=echoes(cards),rows=pool.rows.filter(row=>!row.some(id=>echo.has(id)))
+ if(!rows.length)continue
  const positions={}
  for(const kid of [true,false]){
  const band=packs[w].filter(q=>q.kid===kid).sort((q,r)=>rank(q)-rank(r))

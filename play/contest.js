@@ -65,6 +65,19 @@ function targetLevel(g,scores,p,world){
  return Math.max(1,Math.min(3,(chosen||auto+1)+shift))
 }
 
+/** Sets of questions that ask the same thing in other words. The owner keeps them all (30 December 2026), but one game,
+    solo quiz or mission never asks two of a set. Questions that only share an answer or a fact are not listed. */
+const sameQuestion=`ocean-109 body-73|ocean-105 science-104|ocean-112 science-99|nature-49 ocean-89|
+ science-10 puzzle-109|ocean-26 ocean-92|earth-51 ocean-21|earth-48 ocean-54|
+ nature-29 space-25|nature-35 space-42|nature-36 food-43|nature-45 food-41|
+ nature-56 food-42|nature-23 science-36|food-45 science-28|ocean-22 space-48|
+ nature-4 science-19|nature-5 science-7|nature-8 food-4|puzzle-10 science-8|
+ space-1 earth-16|nature-1 space-2|nature-20 space-9|science-6 puzzle-2`.split('|').map(x=>x.trim().split(' '))
+/** The questions that these cards rule out for the rest of their game. */
+function echoes(cards){
+ const asked=new Set(cards.filter(Boolean).map(c=>c.id))
+ return new Set(sameQuestion.filter(set=>set.some(id=>asked.has(id))).flat())
+}
 const freshIn=(world,kid,used)=>packs[world].filter(q=>q.kid===kid&&!used[q.id])
 /** Questions waiting in a game that is paused: the missions of every adventure, and the family quiz set aside for a solo one. */
 function reserved(){
@@ -100,7 +113,7 @@ function buildIsland(g){
  const n=seats(g),island=g.cards.length/n,world=g.route[island],scores=replayV3(g).scores,used=usedNow(),cards=Array(n).fill(null)
  const order=g.who.map((p,i)=>i).sort((a,b)=>Number(g.who[b].kid)-Number(g.who[a].kid)||a-b)
  for(const p of order){
-  const who=g.who[p],taken=new Set(cards.filter(Boolean).map(c=>c.id))
+  const who=g.who[p],taken=new Set([...cards.filter(Boolean).map(c=>c.id),...echoes([...g.cards,...cards])])
   const target=targetLevel(g,scores,p,world)
   let pool=freshIn(world,who.kid,used).filter(q=>!taken.has(q.id))
   // The adventure may have used questions while this game was paused: then reuse rather than stop the game.
