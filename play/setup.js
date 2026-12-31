@@ -70,7 +70,8 @@ function playBadges(g,c,rev){
 function hintButton(g,c,q,p){
  const n=hintsLeft(g,p)
  if(n<1||c.hinted||kind(q).hint===false||(q.type==='memory'&&!c.ready)||c.seq?.length)return ''
- return btn(icon('💡')+t('Hint','Підказка')+' · '+n,()=>{if(useHint(g,c,p))render()},'minor')
+ // A hint halves the points for a right answer (docs/COMPETITION.md), so the button says so before it is pressed.
+ return btn('<span>'+icon('💡')+t('Hint','Підказка')+' · '+n+'</span><small>'+t('half points','половина балів')+'</small>',()=>{if(useHint(g,c,p))render()},'minor hint')
 }
 function roundNote(g,end,round,n){
  if(g.v!==3)return ''
@@ -247,7 +248,7 @@ const screens={
   const p=soloPlayer(),list=offers(p.id),full=cardFull(p.id),n=Math.min(prizesOf(p.id).stamps,cardSize)
   if(!list.length)return panel(icon('📅')+' '+t('Stamp card','Картка наклейок'),'<p>'+t('You have collected every reward from the stamp cards!','Ви зібрали всі нагороди з карток наклейок!')+'</p>'+btn(t('Back','Назад'),back,'gold',true))
   const row=Array.from({length:cardSize},(_,i)=>'<i class="'+(i<n?'on':'')+'">'+(i<n?icon('⭐'):i===cardSize-1?icon('🎁'):i+1)+'</i>').join('')
-  return panel(icon('📅')+' '+(full?t('Card full! Choose one','Картку заповнено! Оберіть одне'):t('Stamp card','Картка наклейок')+' · '+n+' / '+cardSize),'<div class="card-stamps" aria-hidden="true">'+row+'</div><small>'+t('One stamp a day for playing solo. You can skip days.','Одна наклейка на день за сольну гру. Дні можна пропускати.')+'</small><div class="cards two">'+
+  return panel(icon('📅')+' '+(full?t('Card full! Choose one','Картку заповнено! Оберіть одне'):t('Stamp card','Картка наклейок')+' · '+n+' / '+cardSize),'<div class="card-stamps" aria-hidden="true">'+row+'</div><small>'+t('One stamp a day for playing solo. You can skip days.','Одна наклейка на день за одиночну гру. Дні можна пропускати.')+'</small><div class="cards two">'+
    list.map((r,i)=>{const html=icon(r[1])+'<span>'+r[2+S.l]+'<small>'+kindName(r[0])+'</small></span>';return full?btn(html,()=>{choosePrize(p.id,r[1]);tryOn(p.id,r)},'',!i):'<div class="offer">'+html+'</div>'}).join('')+'</div><small>'+
    (!full?t('Fill the card to choose one of these.','Заповніть картку й оберіть одну з цих нагород.'):list.length>1?t('The others come back on a later card.','Інші повернуться на наступних картках.'):'')+'</small>'+btn(full?t('Later','Пізніше'):t('Back','Назад'),back,full?'minor':'gold',!full),'pick')
  },
@@ -285,20 +286,20 @@ const screens={
  },
  results(){
   const together=family().length>1||!!S.stats,line=(face,name,note)=>icon(face)+'<span>'+name+'<small>'+note+'</small></span>'
-  return panel(icon('🏆')+' '+t('Results','Успіхи'),(together?door(line('🥇',t('Family leaderboard','Сімейний рейтинг'),t('Points and wins in family quizzes','Бали й перемоги в сімейних іграх')),'leaders','',true):'')+btn(line('🎯',t('Solo leaderboard','Сольний рейтинг'),t('Best solo quiz this month','Найкраща сольна гра місяця')),()=>{boardFrom='results';go('soloboard')},'to-soloboard',!together)+btn(line('🎁',t('Rewards','Нагороди'),t('Islands, stamps and stars','Острови, наклейки й зірки')),()=>{rewardsFrom='results';go('rewards')},'to-rewards')+btn(line('🌱',t('Progress','Поступ'),t('What each player knows','Що знає кожен гравець')),()=>{viewing=0;go('progress')},'to-progress')+btn(t('Home','Додому'),back,'minor'))
+  return panel(icon('🏆')+' '+t('Results','Успіхи'),(together?door(line('🥇',t('Family leaderboard','Сімейний рейтинг'),t('Points and wins in family quizzes','Бали й перемоги в сімейних іграх')),'leaders','',true):'')+btn(line('🎯',t('Solo leaderboard','Одиночний рейтинг'),t('Best solo quiz this month','Найкраща одиночна гра місяця')),()=>{boardFrom='results';go('soloboard')},'to-soloboard',!together)+btn(line('🎁',t('Rewards','Нагороди'),t('Islands, stamps and stars','Острови, наклейки й зірки')),()=>{rewardsFrom='results';go('rewards')},'to-rewards')+btn(line('🌱',t('Progress','Поступ'),t('What each player knows','Що знає кожен гравець')),()=>{viewing=0;go('progress')},'to-progress')+btn(t('Home','Додому'),back,'minor'))
  },
  solo(){
   const quiz=choosing==='quiz',now=Date.now(),pick=soloPlayer()
   return panel(icon(quiz?'🎯':'🌍')+' '+t('Who is playing?','Хто грає?'),'<div class="row people who">'+family().map(p=>{
    const r=soloRecord(p,now),a=S.solo[p.id].adv,place=r.score?soloBoard(p,family(),now).find(x=>x.id===p.id).place:0
    return btn(faceIcon(p)+'<span>'+escapeText(nameOf(p))+(quiz?place?'<small>'+t('Place ','Місце ')+place+'</small>':'':'<small>'+t('Chapter ','Розділ ')+(a?.story||1)+' · '+((a?.stage||0)+1)+' / 4</small>')+'</span>',()=>quiz?startSolo(p.id):openJourney(p.id),'',p.id===pick.id)}).join('')+'</div><div class="row part">'+
-   btn(t('Back','Назад'),back,'minor')+(quiz?btn(icon('🎯')+t('Solo leaderboard','Сольний рейтинг'),()=>{boardFrom='solo';go('soloboard')},'minor to-soloboard'):'')+'</div>')
+   btn(t('Back','Назад'),back,'minor')+(quiz?btn(icon('🎯')+t('Solo leaderboard','Одиночний рейтинг'),()=>{boardFrom='solo';go('soloboard')},'minor to-soloboard'):'')+'</div>')
  },
  soloboard(){
   const p=soloPlayer(),r=soloRecord(p,Date.now()),month=n=>new Date(Math.floor(n/12),n%12,1).toLocaleDateString(S.l?'uk-UA':'en-GB',{month:'long'})
   const medals=(r.medals||[]).map((n,i)=>n?icon(['🥇','🥈','🥉'][i])+'×'+n:'').filter(Boolean).join(' ')
-  return panel(icon('🎯')+' '+t('Solo leaderboard','Сольний рейтинг'),chooser()+'<small>'+(p.kid?t('Children','Діти'):t('Grown-ups','Дорослі'))+' · '+month(r.month)+' · '+t('best score counts','рахується найкращий результат')+'</small>'+soloTable(p)+
-   (r.best?'<p>'+t('All-time best: ','Рекорд за весь час: ')+r.best+(r.last?' · '+month(r.last.month)+': '+t('place ','місце ')+r.last.place:'')+(medals?' · '+medals:'')+'</p>':'<p>'+t('Finish a solo quiz to climb the leaderboard.','Завершіть сольну гру, щоб піднятися в рейтингу.')+'</p>')+btn(t('Back','Назад'),back,'gold',true))
+  return panel(icon('🎯')+' '+t('Solo leaderboard','Одиночний рейтинг'),chooser()+'<small>'+(p.kid?t('Children','Діти'):t('Grown-ups','Дорослі'))+' · '+month(r.month)+' · '+t('best score counts','рахується найкращий результат')+'</small>'+soloTable(p)+
+   (r.best?'<p>'+t('All-time best: ','Рекорд за весь час: ')+r.best+(r.last?' · '+month(r.last.month)+': '+t('place ','місце ')+r.last.place:'')+(medals?' · '+medals:'')+'</p>':'<p>'+t('Finish a solo quiz to climb the leaderboard.','Завершіть одиночну гру, щоб піднятися в рейтингу.')+'</p>')+btn(t('Back','Назад'),back,'gold',true))
  },
  settings(){
   const language=(l,name,i)=>btn(name+(S.l===l?' ✓':''),()=>{S.l=l;render(i)},S.l===l?'chosen':'',S.l===l,S.l===l)

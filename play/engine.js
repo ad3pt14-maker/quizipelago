@@ -45,6 +45,7 @@ function competition(cards){
   id,order,gold:golden.includes(Math.floor(j/3))
  }))}
 }
+/** Only for saved games from before 31 December 2026: golden islands had stakes then. New games pick a level (web/contest.js). */
 function stakeOptions(balance){
  return balance<50?[0]:[50,100,200,300].filter(amount=>amount<=balance)
 }
@@ -54,7 +55,8 @@ function standings(g){
  g.cards.forEach((c,j)=>{
   if(c.pick==null)return
   let p=j%3,right=c.pick===0,delta=right?100:-50
-  if(c.gold){
+  if(c.level)delta=right?100*c.level:-50
+  else if(c.gold&&c.stake!=null){
    let allowed=stakeOptions(scores[p])
    let stake=allowed.includes(c.stake)?c.stake:allowed[0]
    delta=right?(stake||50):-stake
@@ -66,7 +68,6 @@ function standings(g){
  return {scores,runs}
 }
 function streak(g,i){return standings(g).runs[i]}
-function stakes(g){return stakeOptions(points(g)[g.i%(g.v===3?g.who.length:3)])}
 function winners(g){let s=points(g);return s.map((x,i)=>i).filter(i=>s[i]===Math.max(...s))}
 
 /** Display order of a question's choices: the same in both languages and on replay; two-choice questions drop index 2. */

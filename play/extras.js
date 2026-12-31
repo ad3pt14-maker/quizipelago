@@ -10,7 +10,7 @@ function media(file){
 function mix(){
  bg.volume=player.paused?.21:.046
  if(!S.music||document.hidden||!clue.paused){bg.pause();spark.pause();return}
- const song=page==='adventure'?'adventure':['play','wager','map','scores'].includes(page)?byId[S.g.cards[S.g.i].id].world:'home'
+ const song=page==='adventure'?'adventure':['play','level','map','scores'].includes(page)?byId[S.g.cards[S.g.i].id].world:'home'
  if(bg.dataset.song!==song){bg.dataset.song=song;bg.src=media('score/'+song+'.ogg')}
  if(bg.paused)bg.play().catch(()=>{})
 }
@@ -48,9 +48,10 @@ function library(){
  if(q)return '<section class="panel"><div class="portrait">'+illustration(q)+'</div><h2>'+escapeText(kind(q).title(q,S.l))+'</h2><p>'+escapeText(q.fact[S.l])+'</p>'+btn('▶ '+t('Hear it again','Повторити'),()=>voiceClip(q,true))+btn(title,back,'gold',true)+'</section>'
  return '<section class="panel library"><h2>'+title+' · '+ids.length+'</h2>'+(pages?'<div class="shelf">'+ids.slice(leaf*6,leaf*6+6).map(id=>btn(illustration(byId[id])+'<b>'+escapeText(kind(byId[id]).title(byId[id],S.l))+'</b>',()=>{entry=id;render()})).join('')+'</div>':'<p>'+t('Answer a question to collect your first discovery. Every try counts!','Дайте відповідь, щоб додати перше відкриття. Важлива кожна спроба!')+'</p>')+'<div class="row">'+(leaf?btn('←',()=>{leaf--;render()}):'')+btn(t('Home','Додому'),back,'gold')+(leaf+1<pages?btn('→',()=>{leaf++;render()}):'')+'</div></section>'
 }
-function bid(g,p,top){
- const values=stakes(g)
- return top+'<section class="panel"><h2>'+faceOf(g,p)+playerName(g,p)+' · '+points(g)[p]+'</h2><p>'+(values[0]?t('Choose your stake. Win it or lose it!','Оберіть ставку. Виграєте її або втратите!'):t('Free comeback! Earn 50 points with no risk.','Шанс наздогнати! Отримайте 50 балів без ризику.'))+'</p><div class="row">'+values.map(n=>btn(n||t('Play for 50','Грати за 50'),()=>{g.cards[g.i].stake=n;play()},'gold')).join('')+'</div>'+btn(t('Pause','Пауза'),back,'minor')+'</section>'
+/** Golden island: each player picks how hard the next question is, and a harder one is worth more. */
+function levelPicker(g,p,top){
+ const names=[t('Easy','Легке'),t('Medium','Середнє'),t('Hard','Складне')]
+ return top+'<section class="panel"><h2>'+faceOf(g,p)+playerName(g,p)+' · '+points(g)[p]+'</h2><p>'+t('Choose your question!','Оберіть запитання!')+'</p><div class="row levels">'+names.map((name,i)=>btn('<span>'+icon('⭐').repeat(i+1)+'</span><b>'+name+'</b><b>+'+100*(i+1)+'</b>',()=>{chooseLevel(g,i+1);play()})).join('')+'</div><p class="note">'+t('A miss never costs more than 50 points.','Помилка: щонайбільше −50 балів.')+'</p>'+btn(t('Pause','Пауза'),back,'minor')+'</section>'
 }
 // Approximate reading load within the existing age band, stable across languages.
 function tier(id){let q=byId[id],n=q.text[0].length+q.answers.reduce((x,a)=>x+a[0].length,0);return n<44?0:n<62?1:2}
@@ -59,6 +60,6 @@ const verdictOf=(q,c)=>(c.pick===0?t('Correct! ','Правильно! '):t('Not 
 function explanation(q,c,g,p){
  const run=g.v>=2?streak(g,p):0,bonus=run===3?50:run===5?100:0
  const delta=c.delta??(c.pick===0?100:0)
- return '<div class="fact">'+(kind(q).shown?'':'<div>'+illustration(q)+'</div>')+'<div><b>'+escapeText(verdictOf(q,c))+' · '+(delta>0?'+':'')+delta+(c.timeout?' · '+t('time is up','час вийшов'):'')+(bonus?t(' incl. streak +',' із бонусом за серію +')+bonus:'')+'</b> '+escapeText(q.fact[S.l])+subject(q)+'</div></div>'
+ return '<div class="fact">'+(kind(q).shown?'':'<div>'+illustration(q)+'</div>')+'<div><b>'+escapeText(verdictOf(q,c))+' · '+(delta>0?'+':'')+delta+(c.timeout?' · '+t('time is up','час вийшов'):'')+(bonus?t(' incl. streak +',' із бонусом за серію +')+bonus:'')+(c.hinted&&c.pick===0?' · '+t('half points for using a hint','половина балів через підказку'):'')+'</b> '+escapeText(q.fact[S.l])+subject(q)+'</div></div>'
 }
 

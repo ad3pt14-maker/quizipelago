@@ -5,6 +5,8 @@ const main=document.querySelector('main'),scene=document.querySelector('#scene')
 let S={l:1,used:{},skill:{},book:{},music:true,size:5,sound:true},page='home',actions=[],focus=0,player=new Audio(),last=0
 // Only a device without any save meets the welcome (web/setup.js); it stays until Start, so closing halfway brings it back.
 try{const saved=localStorage.getItem(slot);Object.assign(S,JSON.parse(saved)||{});if(saved===null&&!window.saveSlot)newFamily()}catch{}
+// Games saved on the old stake screen go on with the choice of a question instead.
+for(const g of [S.g,S.kept])if(g?.page==='wager')g.page='level'
 if(S.welcome)page='welcome'
 const t=(en,uk)=>S.l?uk:en,names=()=>crew().map(nameOf),animals=['🦊','🐼','🐯']
 function icon(s){if([...s].length>1&&new Set([...s]).size===1)return '<span class=multi>'+[...s].map(icon).join('')+'</span>';return '<img class="pic" alt="'+s+'" src="art/'+[...s].map(x=>x.codePointAt(0).toString(16)).filter(x=>x!='fe0f').join('-')+'.svg">'}
@@ -51,11 +53,11 @@ function begin(size=S.size){
 // From 2.2.5 each island is built as it starts, so its difficulty can follow the scores.
 // A solo quiz shows the map once and then goes from question to question.
 function nextWorld(){if(S.g.v===3&&S.g.i>=S.g.cards.length)buildIsland(S.g);if(S.g.solo&&S.g.i)play();else go('map')}
-function play(){let g=S.g;let c=g.cards[g.i];if(c.gold&&c.stake==null)return go('wager');markShown(c.id);go('play')}
+function play(){let g=S.g;let c=g.cards[g.i];if(c.gold&&!c.level&&c.stake==null)return go('level');markShown(c.id);go('play')}
 function answer(i){let g=S.g,c=g.cards[g.i];if(c.pick!=null)return;let p=seat(g),before=points(g)[p],id=playerId(g,p);c.pick=i;c.delta=points(g)[p]-before
  // The daughter's level per world is S.skill, as before; other children have their own in S.kidSkill.
- // A solo quiz has fixed levels, so it says nothing about the level that suits a child.
- if((g.v===3?g.who[p].kid:!p)&&!c.timeout&&!g.solo){let w=byId[c.id].world,skill=id==='daughter'?S.skill:(S.kidSkill??={})[id]??={};skill[w]=Math.max(0,Math.min(2,(skill[w]??1)+(i===0?1:-1)))}
+ // A solo quiz has fixed levels, and on golden islands the player picks one, so they say nothing about the level that suits a child.
+ if((g.v===3?g.who[p].kid:!p)&&!c.timeout&&!g.solo&&!c.level){let w=byId[c.id].world,skill=id==='daughter'?S.skill:(S.kidSkill??={})[id]??={};skill[w]=Math.max(0,Math.min(2,(skill[w]??1)+(i===0?1:-1)))}
  learnAnswer(id,c.id,i===0)
  S.book[c.id]=1;shine();go('play')}
 function advance(){let g=S.g;if(g.solo)finish();else if(seat(g)===seats(g)-1)go('scores');else{g.i++;play()}}
@@ -84,23 +86,23 @@ function home(){
  btn(icon('🌍')+t('Adventure','Пригода'),()=>openJourney(me.id),'journey part to-adventure'):
  '<div class="row lengths">'+lengths.join('')+'</div>'+
  '<div class="row starts">'+btn('<b>'+t('Family quiz','Сімейна гра')+'</b><small>'+S.size+' '+t('rounds',S.size===3?'раунди':'раундів')+'</small>',startQuiz,g?'':'gold',!g)+
- btn('<b>'+t('Solo quiz','Сольна гра')+'</b><small>'+t('10 questions','10 запитань')+'</small>',()=>chooseSolo('quiz'),choosing==='quiz'?'to-solo':'')+'</div>'+setupButton()+
- '<div class="row part">'+btn(icon('🌍')+t('Family adventure','Сімейна пригода'),()=>openJourney(),'journey to-adventure')+btn(icon('🌍')+t('Solo adventure','Сольна пригода'),()=>chooseSolo('adventure'),'journey'+(choosing==='adventure'?' to-solo':''))+'</div>')+
+ btn('<b>'+t('Solo quiz','Одиночна гра')+'</b><small>'+t('10 questions','10 запитань')+'</small>',()=>chooseSolo('quiz'),choosing==='quiz'?'to-solo':'')+'</div>'+setupButton()+
+ '<div class="row part">'+btn(icon('🌍')+t('Family adventure','Сімейна пригода'),()=>openJourney(),'journey to-adventure')+btn(icon('🌍')+t('Solo adventure','Одиночна пригода'),()=>chooseSolo('adventure'),'journey'+(choosing==='adventure'?' to-solo':''))+'</div>')+
  '<div class="row part">'+btn('✦ '+t('Book','Книга'),()=>{entry=null;leaf=0;go('book')},'minor to-book')+door(icon('🏆')+t('Results','Успіхи'),'results')+door(icon('⚙')+t('Settings','Опції'),'settings')+'</div></section>'
 }
 function board(){
  let g=S.g,c=g.cards[g.i],q=byId[c.id],w=worlds[q.world],p=seat(g),size=seats(g),round=Math.floor(g.i/size)+1,n=rounds(g),win=winners(g),rev=c.pick!=null
  document.body.style.setProperty('--sky',w[3]);scene.style.opacity=page==='play'?'.28':'1'
  const top='<header><span>'+icon(w[0])+categoryOf(q.world)+(c.gold?' ★ '+t('Golden','Золотий'):'')+'</span><span>'+round+' / '+n+'</span></header>'
- if(page==='wager')return bid(g,p,top)
+ if(page==='level')return levelPicker(g,p,top)
  if(page==='map')return top+'<div class="map"><img class="island" src="'+q.world+'.svg"><div class="route">'+(g.v===3?g.route:g.cards.filter((_,i)=>i%3===0).map(a=>byId[a.id].world)).map((a,i)=>'<i class="'+(i===round-1?'here':'')+'">'+icon(i<round-1?'⭐':worlds[a][0])+'</i>').join('')+'</div>'+btn(faceOf(g,0)+playerName(g,0)+'  ➜',play,'gold',true)+'</div>'
  if(page==='win'&&g.solo)return soloResult(g)
  if(page==='scores'||page==='win'){
  let end=page==='win'
- return '<section class="result"><div class="prize">'+(end?icon('🏆'):'<div class="chest">★</div>')+'</div><h2>'+(end?(win.length>1?t('Shared victory!','Спільна перемога!'):playerName(g,win[0])+t(' wins!',' перемагає!')):t('Island complete!','Острів пройдено!'))+'</h2><div class="row'+(size>3?' crowd':'')+'">'+points(g).map((x,i)=>'<div class="score '+(end&&win.includes(i)?'winner':'')+'">'+faceOf(g,i)+playerName(g,i)+'<strong>'+x+'</strong></div>').join('')+'</div>'+roundNote(g,end,round,n)+(end?'<div class="row after">'+btn(t('Home','Додому'),back,'minor')+btn(t('Solo quiz','Сольна гра'),()=>chooseSolo('quiz'))+btn(t('Play again','Зіграти ще'),()=>begin(n),'gold',true)+'</div>':btn(round===n?t('Show winners','Переможці'):t('Next island','Далі'),finish,'gold',true))+'</section>'}
+ return '<section class="result"><div class="prize">'+(end?icon('🏆'):'<div class="chest">★</div>')+'</div><h2>'+(end?(win.length>1?t('Shared victory!','Спільна перемога!'):playerName(g,win[0])+t(' wins!',' перемагає!')):t('Island complete!','Острів пройдено!'))+'</h2><div class="row'+(size>3?' crowd':'')+'">'+points(g).map((x,i)=>'<div class="score '+(end&&win.includes(i)?'winner':'')+'">'+faceOf(g,i)+playerName(g,i)+'<strong>'+x+'</strong></div>').join('')+'</div>'+roundNote(g,end,round,n)+(end?'<div class="row after">'+btn(t('Home','Додому'),back,'minor')+btn(t('Solo quiz','Одиночна гра'),()=>chooseSolo('quiz'))+btn(t('Play again','Зіграти ще'),()=>begin(n),'gold',true)+'</div>':btn(round===n?t('Show winners','Переможці'):t('Next island','Далі'),finish,'gold',true))+'</section>'}
  // Each question type draws its own prompt, extra display and choices (web/formats.js).
  const k=kind(q)
- return top+'<div class="player">'+faceOf(g,p)+playerName(g,p)+' · '+points(g)[p]+(c.stake?' · ±'+c.stake:'')+playBadges(g,c,rev)+'</div>'+k.question(q,c,rev)+k.display(q,c,rev)+'<div class="row choices">'+k.choices(q,c,{rev,order:c.order.filter(i=>i<q.answers.length),...(c.hidden?{hidden:c.hidden}:{}),pick:i=>k.select(q,c,i,answer)})+'</div>'+(rev?explanation(q,c,g,p):'')+
+ return top+'<div class="player">'+faceOf(g,p)+playerName(g,p)+' · '+points(g)[p]+(c.level&&!rev?' · ★ +'+100*c.level:'')+playBadges(g,c,rev)+'</div>'+k.question(q,c,rev)+k.display(q,c,rev)+'<div class="row choices">'+k.choices(q,c,{rev,order:c.order.filter(i=>i<q.answers.length),...(c.hidden?{hidden:c.hidden}:{}),pick:i=>k.select(q,c,i,answer)})+'</div>'+(rev?explanation(q,c,g,p):'')+
  '<footer>'+btn(icon('🔊')+t('Replay','Повторити'),()=>{S.sound=true;save();speak()},'minor')+(rev?btn((g.solo?(round===n?t('Show result','Результат'):t('Next','Далі')):p===size-1?t('Scores','Рахунок'):playerName(g,p+1))+' ➜',advance,'gold',true):hintButton(g,c,q,p))+btn(t('Pause','Пауза'),back,'minor')+'</footer>'
 }
 /** A long question or a full page on a small screen gets smaller gaps and pictures, in two steps. Its text and buttons stay large enough. */
@@ -112,11 +114,11 @@ function fit(){
 window.addEventListener('resize',()=>fit())
 function render(index){
  stop();scene.style.opacity='1';actions=[];focus=0;document.documentElement.lang=S.l?'uk':'en';document.title=t('Quizipelago: Family Adventure','Дивоострови: сімейна вікторина');document.body.style.setProperty('--sky','#402698')
- let active=['wager','play','scores','map','win'].includes(page)
+ let active=['level','play','scores','map','win'].includes(page)
  if(active)S.g.page=page
  
  main.className=page
- main.innerHTML=(page==='home'?home():page==='adventure'?adventureView():page==='audio'?audition():page==='book'?library():page==='progress'?progress():screens[page]?screens[page]():active?board():page==='help'?'<section class="panel"><h2>'+t('How to play','Як грати')+'</h2><p>'+t('Pass the remote. Arrows move, OK selects. Each round is one island, with one question for every player. Correct +100, miss −50, minimum zero. Streaks of 3 and 5 earn +50 and +100. On gold, win or lose your stake. A right answer after a hint scores half. In the last islands, players behind earn bonus points. The final island is always golden. Play a solo quiz for a place on the solo leaderboard. In Adventure, help each other beat the rival!','Передавайте пульт. Стрілки й OK для вибору. Кожен раунд – це один острів і по одному запитанню кожному гравцеві. Влучили +100, помилилися −50, мінімум нуль. Серії з 3 та 5 дають +50 та +100. Золотий острів дає або забирає ставку. Влучна відповідь після підказки дає половину балів. На останніх островах ті, хто позаду, отримують додаткові бали. Фінальний острів завжди золотий. У сольній грі здобувайте місце в сольному рейтингу. У пригоді разом долайте суперника!')+'</p><small>© 2026 Yaroslav Hadzhylov. '+t('Third-party material belongs to its authors.','Матеріали інших авторів належать їхнім авторам.')+'</small><div class="row">'+btn(t('Credits','Автори та ліцензії'),()=>{creditsLeaf=0;go('credits')},'minor')+btn(t('Privacy','Приватність'),()=>go('privacy'),'minor')+'</div>'+btn('OK',back,'gold',true)+'</section>':'<section class="panel"><h2>'+(page==='reset'?t('Too few fresh islands','Бракує нових островів'):t('End the current game?','Завершити поточну гру?'))+'</h2><p>'+(page==='reset'?t('Try a shorter game, more categories, or reset question history.','Оберіть коротшу гру, більше категорій або скиньте історію запитань.'):t('Your scores will be lost.','Рахунок буде втрачено.'))+'</p>'+btn(t('Back','Назад'),back,'',true)+btn(page==='reset'?t('Reset history','Скинути історію'):t('New adventure','Нова пригода'),()=>{if(page==='reset')S.used={};delete S.g;if(starting)return beginSolo(starting);delete S.kept;begin()},'gold')+'</section>')+'<aside></aside>'
+ main.innerHTML=(page==='home'?home():page==='adventure'?adventureView():page==='audio'?audition():page==='book'?library():page==='progress'?progress():screens[page]?screens[page]():active?board():page==='help'?'<section class="panel"><h2>'+t('How to play','Як грати')+'</h2><p>'+t('Pass the remote. Arrows move, OK selects. Each round is one island, with one question for every player. Correct +100, miss −50, minimum zero. Streaks of 3 and 5 earn +50 and +100. On golden islands, pick an easy, medium or hard question for 100, 200 or 300 points. A right answer after a hint scores half. In the last islands, players behind earn bonus points. The final island is always golden. Play a solo quiz for a place on the solo leaderboard. In Adventure, help each other beat the rival!','Передавайте пульт. Стрілки й OK для вибору. Кожен раунд – це один острів і по одному запитанню кожному гравцеві. Влучили +100, помилилися −50, мінімум нуль. Серії з 3 та 5 дають +50 та +100. На золотих островах обирайте легке, середнє або складне запитання за 100, 200 або 300 балів. Влучна відповідь після підказки дає половину балів. На останніх островах ті, хто позаду, отримують додаткові бали. Фінальний острів завжди золотий. В одиночній грі здобувайте місце в одиночному рейтингу. У пригоді разом долайте суперника!')+'</p><small>© 2026 Yaroslav Hadzhylov. '+t('Third-party material belongs to its authors.','Матеріали інших авторів належать їхнім авторам.')+'</small><div class="row">'+btn(t('Credits','Автори та ліцензії'),()=>{creditsLeaf=0;go('credits')},'minor')+btn(t('Privacy','Приватність'),()=>go('privacy'),'minor')+'</div>'+btn('OK',back,'gold',true)+'</section>':'<section class="panel"><h2>'+(page==='reset'?t('Too few fresh islands','Бракує нових островів'):t('End the current game?','Завершити поточну гру?'))+'</h2><p>'+(page==='reset'?t('Try a shorter game, more categories, or reset question history.','Оберіть коротшу гру, більше категорій або скиньте історію запитань.'):t('Your scores will be lost.','Рахунок буде втрачено.'))+'</p>'+btn(t('Back','Назад'),back,'',true)+btn(page==='reset'?t('Reset history','Скинути історію'):t('New adventure','Нова пригода'),()=>{if(page==='reset')S.used={};delete S.g;if(starting)return beginSolo(starting);delete S.kept;begin()},'gold')+'</section>')+'<aside></aside>'
  if(page==='win')closeGame()
  freshQuestion()
  if(typeof art!=='undefined')main.querySelectorAll('img').forEach(el=>el.src=art[el.getAttribute('src')])

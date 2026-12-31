@@ -58,11 +58,16 @@ function markShown(id){delete S.used[id];S.used[id]=1}
 function newSolo(p){
  return {v:3,solo:1,i:0,who:[{id:p.id,kid:!!p.kid}],route:shuffle(Object.keys(packs)),golds:soloShape.golds.slice(),opts:{level:{},timer:0,hints:true,close:false},cards:[]}
 }
-/** The next question of a solo quiz always has the level of its place, so every score is earned on equal terms. */
+/** A question of exactly this level that these cards don't rule out. */
+function soloQuestion(g,world,level,cards){
+ const p=g.who[0],busy=reserved(),echo=echoes(cards)
+ const all=packs[world].filter(q=>q.kid===p.kid&&levelOf(q.id)===level&&!echo.has(q.id)&&!cards.some(c=>c.id===q.id)),free=all.filter(q=>!busy[q.id])
+ return freshest(p,free.length?free:all)
+}
+/** The next question of a solo quiz always has the level of its place, so every score is earned on equal terms.
+    On golden questions the player picks the level (chooseLevel in contest.js). */
 function buildSolo(g){
- const at=g.cards.length,world=g.route[at],p=g.who[0],busy=reserved(),echo=echoes(g.cards)
- const level=packs[world].filter(q=>q.kid===p.kid&&levelOf(q.id)===soloShape.levels[at]&&!echo.has(q.id)),free=level.filter(q=>!busy[q.id])
- const q=freshest(p,free.length?free:level)
+ const at=g.cards.length,q=soloQuestion(g,g.route[at],soloShape.levels[at],g.cards)
  g.cards.push({id:q.id,order:choiceOrder(q.id),gold:g.golds.includes(at)})
 }
 /** Adds a finished solo quiz to the player's month and all-time best. Family statistics count family games only. */

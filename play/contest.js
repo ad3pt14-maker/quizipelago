@@ -18,11 +18,13 @@ function replayV3(g){
   if(!p)starts.push(scores.slice())
   if(c.pick==null)return
   const base=starts[island],top=Math.max(...base),late=island>=lateFrom(g),right=c.pick===0
-  let delta=right?100:-50
-  if(c.gold){
+  // On a golden island the player picks the level of the question: 100, 200 or 300 for a right answer, and a miss like any other.
+  let delta=right?100*(c.level||1):late&&base[p]<top&&base[p]===Math.min(...base)?0:-50
+  // Saved games from before 31 December 2026 hold a stake instead; those answers keep the points they had.
+  if(c.gold&&c.stake!=null){
    const allowed=stakeOptions(scores[p]),stake=allowed.includes(c.stake)?c.stake:allowed[0]
    delta=right?(stake||50):-stake
-  }else if(!right&&late&&base[p]<top&&base[p]===Math.min(...base))delta=0
+  }
   if(right&&c.hinted)delta/=2
   if(c.timeout)delta=0
   runs[p]=right?runs[p]+1:0
@@ -106,6 +108,30 @@ function planRoute(who,worldList,n){
 }
 /** True when nothing said on card p gives away card q, which is played later. */
 function keepsSecret(p,q){return q.type==='tf'||[0,1].every(l=>![p.text[l],p.fact[l],...p.answers.map(a=>a[l])].join(' ').toLowerCase().includes(q.answers[0][l].toLowerCase()))}
+/** The best question of a world for the player on seat p, beside the cards already on the island (null where there is none yet):
+    no giveaway, the level nearest to the target, a second chance for a missed topic, then variety of question types. */
+function bestQuestion(who,world,cards,p,target,taken,used=usedNow()){
+ let pool=freshIn(world,who.kid,used).filter(q=>!taken.has(q.id))
+ // The adventure may have used questions while this game was paused: then reuse rather than stop the game.
+ if(!pool.length)pool=packs[world].filter(q=>q.kid===who.kid&&!taken.has(q.id))
+ const rank=q=>[
+  cards.every((c,i)=>!c||(i<p?keepsSecret(byId[c.id],q):keepsSecret(q,byId[c.id])))?0:1,
+  target==null?0:Math.abs(levelOf(q.id)-target),
+  secondChance(who.id,q.id,who.kid)?0:1,
+  cards.some(c=>c&&byId[c.id].type===q.type&&q.type!=='classic')?1:0]
+ return shuffle(pool).map(q=>[q,rank(q)]).sort((a,b)=>{for(let i=0;i<4;i++)if(a[1][i]!==b[1][i])return a[1][i]-b[1][i];return 0})[0][0]
+}
+/** Golden island: the player on turn picks a level, and the card dealt when the island began makes way for a question of it.
+    Older games (v:2) that reach a golden island pick the same way. */
+function chooseLevel(g,level){
+ const n=seats(g),p=seat(g),from=g.i-p,c=g.cards[g.i],{world,kid}=byId[c.id],who=g.v===3?g.who[p]:{id:seatIds[p],kid}
+ // Cards of players still to come on this island are only placeholders: they pick for themselves.
+ const asked=g.cards.filter((x,j)=>j<g.i||j>=from+n)
+ // When a level has run out, the nearest one takes its place, the easier one first, and the points stay as picked.
+ const q=g.solo?soloQuestion(g,world,level,asked):bestQuestion(who,world,g.cards.slice(from,g.i),p,level-.1,new Set([...asked.map(x=>x.id),...echoes(asked)]))
+ Object.assign(c,{id:q.id,order:choiceOrder(q.id),level})
+ delete c.shift
+}
 /** Builds the cards of one island as it starts, so difficulty follows the scores. Children's questions are chosen
     first, from their own results and scores only, so a parent's question can never narrow a child's choice. */
 function buildIsland(g){
@@ -114,16 +140,7 @@ function buildIsland(g){
  const order=g.who.map((p,i)=>i).sort((a,b)=>Number(g.who[b].kid)-Number(g.who[a].kid)||a-b)
  for(const p of order){
   const who=g.who[p],taken=new Set([...cards.filter(Boolean).map(c=>c.id),...echoes([...g.cards,...cards])])
-  const target=targetLevel(g,scores,p,world)
-  let pool=freshIn(world,who.kid,used).filter(q=>!taken.has(q.id))
-  // The adventure may have used questions while this game was paused: then reuse rather than stop the game.
-  if(!pool.length)pool=packs[world].filter(q=>q.kid===who.kid&&!taken.has(q.id))
-  const rank=q=>[
-   cards.every((c,i)=>!c||(i<p?keepsSecret(byId[c.id],q):keepsSecret(q,byId[c.id])))?0:1,
-   target==null?0:Math.abs(levelOf(q.id)-target),
-   secondChance(who.id,q.id,who.kid)?0:1,
-   cards.some(c=>c&&byId[c.id].type===q.type&&q.type!=='classic')?1:0]
-  const best=shuffle(pool).map(q=>[q,rank(q)]).sort((a,b)=>{for(let i=0;i<4;i++)if(a[1][i]!==b[1][i])return a[1][i]-b[1][i];return 0})[0][0]
+  const best=bestQuestion(who,world,cards,p,targetLevel(g,scores,p,world),taken,used)
   const shift=closeShift(g,scores,p)
   cards[p]={id:best.id,order:choiceOrder(best.id),gold:g.golds.includes(island),...(shift?{shift}:{})}
  }
